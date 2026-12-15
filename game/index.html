@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Lane — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b3a67 0%, #17203d 55%, #0d1226 100%);
+    color: #f4ecd8; overflow-x: hidden;
+  }
+  #wrap { max-width: 1300px; margin: 0 auto; padding: 10px 14px 14px; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 26px; margin: 2px 0; letter-spacing: .4px; color: #ffd98a;
+       text-shadow: 0 2px 0 rgba(0,0,0,.45); white-space: nowrap; }
+  h1 .sub { color: #b9c6ee; font-size: 15px; font-weight: 600; }
+  #hud { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; align-items: stretch; }
+  .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,217,138,.35);
+          border-radius: 10px; padding: 4px 12px; text-align: center; min-width: 78px; }
+  .chip .lab { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: #aebadd; }
+  .chip .val { font-size: 21px; font-weight: 800; line-height: 1.15; color: #fff6df; }
+  #remainChip { background: linear-gradient(180deg,#7a4b12,#5d380c); border-color: #ffcf7a;
+                box-shadow: 0 0 14px rgba(255,190,80,.35); }
+  #remainChip .val { font-size: 26px; color: #ffe9b0; }
+  #remainChip .lab { color: #ffd98a; }
+  #timebarWrap { height: 10px; background: rgba(255,255,255,.12); border-radius: 6px;
+                 margin: 9px 0 4px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); }
+  #timebar { height: 100%; width: 100%; border-radius: 6px;
+             background: linear-gradient(90deg,#ffb84d,#ffd98a); transition: width .2s linear; }
+  #timebar.low { background: linear-gradient(90deg,#e5484d,#ff8a5c); }
+  #msg { min-height: 24px; text-align: center; font-size: 16px; font-weight: 700; color: #ffe9b0;
+         text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  #panels { display: flex; gap: 14px; justify-content: center; }
+  .panelBox { flex: 1 1 0; max-width: 620px; }
+  .panelLab { text-align: center; font-size: 12px; letter-spacing: 2.5px; color: #aebadd;
+              text-transform: uppercase; margin: 2px 0 5px; font-weight: 700; }
+  canvas.scene { width: 100%; display: block; border-radius: 14px; cursor: crosshair;
+                 border: 3px solid rgba(255,217,138,.55);
+                 box-shadow: 0 12px 30px rgba(0,0,0,.5); background: #223; }
+  .panelBox.shake canvas.scene { animation: shake .38s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)}
+                     40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(3px)} }
+  #controls { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; border-radius: 11px;
+           padding: 9px 20px; border: 1px solid rgba(255,217,138,.6); color: #2a1c05;
+           background: linear-gradient(180deg,#ffd98a,#f5b84d); box-shadow: 0 4px 0 #9a6a1e; }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a6a1e; }
+  button.ghost { background: rgba(255,255,255,.1); color: #f4ecd8; border-color: rgba(255,255,255,.35);
+                 box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  #hintBtn { background: linear-gradient(180deg,#bfe3ff,#7db8f0); border-color:#cfe9ff; box-shadow: 0 4px 0 #3c6d9e; }
+  .keys { text-align: center; color: #93a3cf; font-size: 13px; margin-top: 9px; }
+  .keys b { color: #d7def5; background: rgba(255,255,255,.1); border-radius: 4px; padding: 0 6px; }
+  #overlay { position: fixed; inset: 0; background: rgba(8,10,24,.72); display: flex;
+             align-items: center; justify-content: center; z-index: 5; padding: 16px; }
+  #overlay.hidden { display: none; }
+  .card { background: linear-gradient(180deg,#26335e,#1a2447); border: 2px solid rgba(255,217,138,.65);
+          border-radius: 20px; max-width: 620px; width: 100%; text-align: center;
+          padding: 30px 38px 26px; box-shadow: 0 24px 60px rgba(0,0,0,.65); }
+  .card h2 { margin: 0 0 6px; font-size: 40px; color: #ffd98a; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  .card h3 { margin: 0 0 12px; font-size: 17px; color: #b9c6ee; font-weight: 600; }
+  .card p { font-size: 16px; line-height: 1.55; color: #eef0ff; margin: 8px 0; }
+  .card .levels { display: flex; gap: 10px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
+  .card .lv { background: rgba(255,255,255,.08); border: 1px solid rgba(255,217,138,.4);
+              border-radius: 12px; padding: 10px 14px; min-width: 150px; }
+  .card .lv b { color: #ffd98a; display: block; font-size: 16px; }
+  .card .lv span { color: #c6d0f2; font-size: 13px; }
+  .stars { font-size: 44px; letter-spacing: 8px; color: #ffd23e; text-shadow: 0 0 18px rgba(255,210,62,.6); }
+  .stars .off { color: rgba(255,255,255,.22); text-shadow: none; }
+  .bigScore { font-size: 30px; font-weight: 900; color: #fff6df; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 760px) {
+    #panels { flex-direction: column; align-items: center; }
+    h1 { font-size: 20px; } .card h2 { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>🏮 Lantern Lane <span class="sub">— Spot the Difference</span></h1>
+    <div id="hud">
+      <div class="chip"><div class="lab">Level</div><div class="val" id="hudLevel">1 · Lantern Lane</div></div>
+      <div class="chip" id="remainChip"><div class="lab">Still to find</div><div class="val" id="hudRemain">5</div></div>
+      <div class="chip"><div class="lab">Found</div><div class="val" id="hudFound">0 / 5</div></div>
+      <div class="chip"><div class="lab">Time</div><div class="val" id="hudTime">2:30</div></div>
+      <div class="chip"><div class="lab">Score</div><div class="val" id="hudScore">0</div></div>
+      <div class="chip"><div class="lab">Streak</div><div class="val" id="hudStreak">×1</div></div>
+    </div>
+  </header>
+  <div id="timebarWrap"><div id="timebar"></div></div>
+  <div id="msg">Two pictures, a handful of sneaky changes — click a difference on either one!</div>
+  <div id="panels">
+    <div class="panelBox" id="boxA"><div class="panelLab">Original</div>
+      <canvas class="scene" id="cvA" width="600" height="500" aria-label="Original picture"></canvas></div>
+    <div class="panelBox" id="boxB"><div class="panelLab">Changed copy</div>
+      <canvas class="scene" id="cvB" width="600" height="500" aria-label="Changed copy"></canvas></div>
+  </div>
+  <div id="controls">
+    <button id="hintBtn" type="button">💡 Hint (−150)</button>
+    <button id="pauseBtn" type="button" class="ghost">⏸ Pause</button>
+    <button id="restartBtn" type="button" class="ghost">↻ Restart level</button>
+    <button id="soundBtn" type="button" class="ghost">🔊 Sound on</button>
+  </div>
+  <div class="keys">Click / tap a difference on <b>either</b> picture · wrong click −5s &amp; −50 pts ·
+    <b>H</b> hint · <b>P</b>/<b>Esc</b> pause · <b>R</b> restart · <b>M</b> mute · <b>Enter</b> continue</div>
+</div>
+
+<div id="overlay">
+  <div class="card" id="card"></div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
